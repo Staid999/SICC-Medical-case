@@ -1,7 +1,6 @@
 
 Adds a new Medical SICC case to SPT to store all your medical needs! Purchasable at level 1 Therapist for 500K rubbles.
 
-<img width="683" height="374" alt="image" src="https://github.com/user-attachments/assets/b5641dea-713e-484a-9743-6935eafbd44f" />
 
 
  This mod was made using the help of AI. If any issues or bugs happen please let me know. I am not responsible for any damage cause to you save or game files. Please feel free to reach out to me for updates requests/bug fixes
