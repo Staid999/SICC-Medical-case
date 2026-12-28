@@ -1,0 +1,7 @@
+bin/
+obj/
+out/
+release/
+*.bundle
+*.png
+*.zip
