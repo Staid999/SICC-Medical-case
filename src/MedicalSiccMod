@@ -1,0 +1,136 @@
+using SPTarkov.Common.Models.Logging;
+using SPTarkov.DI.Annotations;
+using SPTarkov.Server.Core.DI;
+using SPTarkov.Server.Core.Models.Common;
+using SPTarkov.Server.Core.Models.Eft.Common.Tables;
+using SPTarkov.Server.Core.Models.Spt.Mod;
+using SPTarkov.Server.Core.Models.Spt.Tables;
+using SPTarkov.Server.Core.Services.Modding.Custom;
+using Range = SemanticVersioning.Range;
+
+namespace MedicalSICC;
+
+public record ModMetadata : IModMetadata
+{
+    public string ModGuid { get; init; } = "com.staid.medicalsicc";
+    public string Name { get; init; } = "SICC Meds";
+    public string Author { get; init; } = "YourName";
+    public List<string>? Contributors { get; init; }
+    public SemanticVersioning.Version Version { get; init; } = new("1.0.0");
+    public Range SptVersion { get; init; } = new("~5.0.1");
+    public List<string>? Incompatibilities { get; init; }
+    public Dictionary<string, Range>? ModDependencies { get; init; }
+    public string? Url { get; init; }
+    public string License { get; init; } = "MIT";
+    public bool HasPrepatcher { get; init; } = false;
+}
+
+[Injectable(TypePriority = OnLoadOrder.TraderRegistration + 1)]
+public class MedicalSiccMod(
+    CustomItemService customItemService,
+    TradersTable tradersTable,
+    ISptLogger<MedicalSiccMod> logger) : IOnLoad
+{
+    // Settings
+    private const int Price = 500000;
+    private const int Width = 5;   // inside grid
+    private const int Height = 5;
+
+    // Fixed IDs: do not change once you own the case, or your profile will break
+    private const string NewItemId = "6a2f1c0e9b7d4e3a8c5f0001";
+    private const string GridId = "6a2f1c0e9b7d4e3a8c5f0002";
+    private const string OfferId = "6a2f1c0e9b7d4e3a8c5f0003";
+
+    private const string SiccTpl = "5d235bb686f77443f4331278";
+    private const string SimpleContainerParent = "5795f317245977243854e041";
+    private const string ContainerHandbookParent = "5b5f6fa186f77409407a7eb7";
+    private const string MedsCategory = "543be5664bdd2dd4348b4569";
+    private const string MedkitCategory = "5448f39d4bdc2d0a728b4568";
+    private const string DrugsCategory = "5448f3a14bdc2d27728b4569";
+    private const string StimulatorCategory = "5448f3a64bdc2d60728b456a";
+    private const string MedicalCategory = "5448f3ac4bdc2dce718b4569";
+    private const string MedicalSuppliesCategory = "57864c8c245977548867e7f1";
+    private const string Therapist = "54cb57776803fa99248b456e";
+    private const string Roubles = "5449016a4bdc2d6f028b456f";
+
+    public Task OnLoadAsync(CancellationToken cancellationToken)
+    {
+        var result = customItemService.CreateItemFromClone(new NewItemFromCloneDetails
+        {
+            ItemTplToClone = SiccTpl,
+            NewId = NewItemId,
+            NewItemName = "sicc_meds",
+            ParentId = SimpleContainerParent,
+            HandbookParentId = ContainerHandbookParent,
+            HandbookPriceRoubles = Price,
+            FleaPriceRoubles = Price,
+            OverrideProperties = new TemplateItemProperties
+            {
+                BackgroundColor = "red",
+                Prefab = new Prefab { Path = "sicc_medical/item_container_sicc_medical.bundle", Rcid = "" },
+                CanSellOnRagfair = true,
+                CanRequireOnRagfair = true,
+                Grids =
+                [
+                    new Grid
+                    {
+                        Name = "main",
+                        Id = GridId,
+                        Parent = NewItemId,
+                        Properties = new GridProperties
+                        {
+                            CellsH = Width,
+                            CellsV = Height,
+                            Filters =
+                            [
+                                new GridFilter
+                                {
+                                    Filter = [MedsCategory, MedkitCategory, DrugsCategory, StimulatorCategory,
+                                        MedicalCategory, MedicalSuppliesCategory],
+                                    ExcludedFilter = []
+                                }
+                            ]
+                        }
+                    }
+                ]
+            },
+            Locales = new Dictionary<string, LocaleDetails>
+            {
+                ["en"] = new()
+                {
+                    Name = "S I C C medical",
+                    ShortName = "S I C C medical",
+                    Description = "A SICC pouch set up to carry medicine and medical supplies."
+                }
+            }
+        });
+
+        if (result.Success != true)
+        {
+            logger.Error("SICC Meds: could not create the item");
+            return Task.CompletedTask;
+        }
+
+        var therapist = tradersTable.GetValueOrDefault(Therapist);
+        if (therapist is null)
+        {
+            logger.Error("SICC Meds: Therapist not found");
+            return Task.CompletedTask;
+        }
+
+        therapist.Assort.Items.Add(new Item
+        {
+            Id = OfferId,
+            Template = NewItemId,
+            ParentId = "hideout",
+            SlotId = "hideout",
+            Upd = new Upd { UnlimitedCount = true, StackObjectsCount = 999999 }
+        });
+        therapist.Assort.BarterScheme[OfferId] =
+            [[new BarterScheme { Count = Price, Template = Roubles }]];
+        therapist.Assort.LoyalLevelItems[OfferId] = 1;
+
+        logger.Info("SICC Meds added to Therapist");
+        return Task.CompletedTask;
+    }
+}
