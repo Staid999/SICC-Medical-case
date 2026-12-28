@@ -16,7 +16,7 @@ public record ModMetadata : IModMetadata
     public string Name { get; init; } = "SICC Meds";
     public string Author { get; init; } = "YourName";
     public List<string>? Contributors { get; init; }
-    public SemanticVersioning.Version Version { get; init; } = new("1.0.0");
+    public SemanticVersioning.Version Version { get; init; } = new("1.0.1");
     public Range SptVersion { get; init; } = new("~5.0.1");
     public List<string>? Incompatibilities { get; init; }
     public Dictionary<string, Range>? ModDependencies { get; init; }
@@ -29,6 +29,7 @@ public record ModMetadata : IModMetadata
 public class MedicalSiccMod(
     CustomItemService customItemService,
     TradersTable tradersTable,
+    TemplateTable templateTable,
     ISptLogger<MedicalSiccMod> logger) : IOnLoad
 {
     // Settings
@@ -111,6 +112,8 @@ public class MedicalSiccMod(
             return Task.CompletedTask;
         }
 
+        AllowWhereverSiccIsAllowed();
+
         var therapist = tradersTable.GetValueOrDefault(Therapist);
         if (therapist is null)
         {
@@ -132,5 +135,23 @@ public class MedicalSiccMod(
 
         logger.Info("SICC Meds added to Therapist");
         return Task.CompletedTask;
+    }
+
+    // Secure containers list the SICC by ID, so the clone has to be added next to it
+    private void AllowWhereverSiccIsAllowed()
+    {
+        foreach (var template in templateTable.Items.Values)
+        {
+            foreach (var grid in template.Properties?.Grids ?? [])
+            {
+                foreach (var filter in grid.Properties?.Filters ?? [])
+                {
+                    if (filter.Filter?.Contains(SiccTpl) == true)
+                        filter.Filter.Add(NewItemId);
+                    if (filter.ExcludedFilter?.Contains(SiccTpl) == true)
+                        filter.ExcludedFilter.Add(NewItemId);
+                }
+            }
+        }
     }
 }
