@@ -140,8 +140,8 @@ public class MedicalSiccMod(
         else
             logger.Info("SICC Meds added to Therapist");
 
-            return Task.CompletedTask;
-        }
+        return Task.CompletedTask;
+    }
 
     
     internal static bool TryAddOffer(TraderAssort assort, int price)
