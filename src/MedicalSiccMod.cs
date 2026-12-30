@@ -134,6 +134,11 @@ public class MedicalSiccMod(
         return Task.CompletedTask;
     }
 
+    internal static bool HasBundle(string folder) =>
+        File.Exists(Path.Combine(folder, "bundles.json")) &&
+        new FileInfo(Path.Combine(folder, "bundles", Bundle)) is { Exists: true, Length: > 0 };
+
+
     // Secure containers list the SICC by ID, so the clone has to be added next to it
     private void AllowWhereverSiccIsAllowed()
     {
