@@ -54,6 +54,26 @@ public class MedicalSiccMod(
 
     public Task OnLoadAsync(CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (templateTable.Items.ContainsKey(NewItemId))
+        {
+            logger.Error($"SICC Meds: item {NewItemId} already exists. Check for duplicate mods.");
+            return Task.CompletedTask;
+        }
+        if (!templateTable.Items.TryGetValue(SiccTpl, out var original))
+        {
+            logger.Error($"SICC Meds: original SICC {SiccTpl} not found. Cannot clone the case.");
+            return Task.CompletedTask;
+        }
+
+        var folder = modHelper.GetAbsolutePathToModFolder(typeof(MedicalSiccMod).Assembly);
+        var settings = CaseSettings.Load(folder);
+        var prefab = original.Properties?.Prefab;
+        if (HasBundle(folder))
+            prefab = new Prefab { Path = Bundle, Rcid = "" };
+        else
+            logger.Warning("SICC Meds: missing bundle or manifest. Using the original SICC appearance.");
+
         var result = customItemService.CreateItemFromClone(new NewItemFromCloneDetails
         {
             ItemTplToClone = SiccTpl,
