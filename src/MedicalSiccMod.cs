@@ -1,6 +1,8 @@
+using Path = System.IO.Path;
 using SPTarkov.Common.Models.Logging;
 using SPTarkov.DI.Annotations;
 using SPTarkov.Server.Core.DI;
+using SPTarkov.Server.Core.Helpers.Server;
 using SPTarkov.Server.Core.Models.Common;
 using SPTarkov.Server.Core.Models.Eft.Common.Tables;
 using SPTarkov.Server.Core.Models.Spt.Mod;
@@ -14,10 +16,10 @@ public record ModMetadata : IModMetadata
 {
     public string ModGuid { get; init; } = "com.staid.medicalsicc";
     public string Name { get; init; } = "SICC Meds";
-    public string Author { get; init; } = "YourName";
+    public string Author { get; init; } = "Staid999";
     public List<string>? Contributors { get; init; }
-    public SemanticVersioning.Version Version { get; init; } = new("1.0.1");
-    public Range SptVersion { get; init; } = new("~5.0.1");
+    public SemanticVersioning.Version Version { get; init; } = new("1.0.2");
+    public Range SptVersion { get; init; } = new("~5.0.0");
     public List<string>? Incompatibilities { get; init; }
     public Dictionary<string, Range>? ModDependencies { get; init; }
     public string? Url { get; init; }
@@ -30,12 +32,11 @@ public class MedicalSiccMod(
     CustomItemService customItemService,
     TradersTable tradersTable,
     TemplateTable templateTable,
+    ModHelper modHelper,
     ISptLogger<MedicalSiccMod> logger) : IOnLoad
 {
-    // Settings
-    private const int Price = 500000;
-    private const int Width = 5;   // inside grid
-    private const int Height = 5;
+    // Asset bundle location
+    private const string Bundle = "sicc_medical/item_container_sicc_medical.bundle";
 
     // Fixed IDs: do not change once you own the case, or your profile will break
     private const string NewItemId = "6a2f1c0e9b7d4e3a8c5f0001";
@@ -45,17 +46,34 @@ public class MedicalSiccMod(
     private const string SiccTpl = "5d235bb686f77443f4331278";
     private const string SimpleContainerParent = "5795f317245977243854e041";
     private const string ContainerHandbookParent = "5b5f6fa186f77409407a7eb7";
-    private const string MedsCategory = "543be5664bdd2dd4348b4569";
-    private const string MedkitCategory = "5448f39d4bdc2d0a728b4568";
-    private const string DrugsCategory = "5448f3a14bdc2d27728b4569";
-    private const string StimulatorCategory = "5448f3a64bdc2d60728b456a";
-    private const string MedicalCategory = "5448f3ac4bdc2dce718b4569";
+    // Meds includes medkits, drugs, stimulants and medical items. Supplies are a separate barter category.
+    private const string MedsCategory = "543be5664bdc2dd4348b4569";
     private const string MedicalSuppliesCategory = "57864c8c245977548867e7f1";
     private const string Therapist = "54cb57776803fa99248b456e";
     private const string Roubles = "5449016a4bdc2d6f028b456f";
 
     public Task OnLoadAsync(CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (templateTable.Items.ContainsKey(NewItemId))
+        {
+            logger.Error($"SICC Meds: item {NewItemId} already exists. Check for duplicate mods.");
+            return Task.CompletedTask;
+        }
+        if (!templateTable.Items.TryGetValue(SiccTpl, out var original))
+        {
+            logger.Error($"SICC Meds: original SICC {SiccTpl} not found. Cannot clone the case.");
+            return Task.CompletedTask;
+        }
+
+        var folder = modHelper.GetAbsolutePathToModFolder(typeof(MedicalSiccMod).Assembly);
+        var settings = CaseSettings.Load(folder);
+        var prefab = original.Properties?.Prefab;
+        if (HasBundle(folder))
+            prefab = new Prefab { Path = Bundle, Rcid = "" };
+        else
+            logger.Warning("SICC Meds: missing bundle or manifest. Using the original SICC appearance.");
+
         var result = customItemService.CreateItemFromClone(new NewItemFromCloneDetails
         {
             ItemTplToClone = SiccTpl,
@@ -63,12 +81,12 @@ public class MedicalSiccMod(
             NewItemName = "sicc_meds",
             ParentId = SimpleContainerParent,
             HandbookParentId = ContainerHandbookParent,
-            HandbookPriceRoubles = Price,
-            FleaPriceRoubles = Price,
+            HandbookPriceRoubles = settings.Price,
+            FleaPriceRoubles = settings.Price,
             OverrideProperties = new TemplateItemProperties
             {
                 BackgroundColor = "red",
-                Prefab = new Prefab { Path = "sicc_medical/item_container_sicc_medical.bundle", Rcid = "" },
+                Prefab = prefab,
                 CanSellOnRagfair = true,
                 CanRequireOnRagfair = true,
                 Grids =
@@ -80,14 +98,13 @@ public class MedicalSiccMod(
                         Parent = NewItemId,
                         Properties = new GridProperties
                         {
-                            CellsH = Width,
-                            CellsV = Height,
+                            CellsH = settings.Width,
+                            CellsV = settings.Height,
                             Filters =
                             [
                                 new GridFilter
                                 {
-                                    Filter = [MedsCategory, MedkitCategory, DrugsCategory, StimulatorCategory,
-                                        MedicalCategory, MedicalSuppliesCategory],
+                                    Filter = [MedsCategory, MedicalSuppliesCategory],
                                     ExcludedFilter = []
                                 }
                             ]
@@ -112,16 +129,28 @@ public class MedicalSiccMod(
             return Task.CompletedTask;
         }
 
+        logger.Info($"SICC Meds: registered {NewItemId}, {settings.Width}x{settings.Height}, {settings.Price} RUB.");
         AllowWhereverSiccIsAllowed();
 
-        var therapist = tradersTable.GetValueOrDefault(Therapist);
-        if (therapist is null)
-        {
-            logger.Error("SICC Meds: Therapist not found");
-            return Task.CompletedTask;
-        }
+       var assort = tradersTable.GetValueOrDefault(Therapist)?.Assort;
+        if (assort is null)
+            logger.Error("SICC Meds: Therapist assortment unavailable. Case registered without a trader offer.");
+        else if (!TryAddOffer(assort, settings.Price))
+            logger.Error($"SICC Meds: Therapist offer ID {OfferId} already in use. Existing offer preserved.");
+        else
+            logger.Info("SICC Meds added to Therapist");
 
-        therapist.Assort.Items.Add(new Item
+        return Task.CompletedTask;
+    }
+
+    
+    internal static bool TryAddOffer(TraderAssort assort, int price)
+    {
+        if (assort.Items.Any(item => item.Id == OfferId) || assort.BarterScheme.ContainsKey(OfferId)
+            || assort.LoyalLevelItems.ContainsKey(OfferId))
+            return false;
+
+        assort.Items.Add(new Item
         {
             Id = OfferId,
             Template = NewItemId,
@@ -129,13 +158,16 @@ public class MedicalSiccMod(
             SlotId = "hideout",
             Upd = new Upd { UnlimitedCount = true, StackObjectsCount = 999999 }
         });
-        therapist.Assort.BarterScheme[OfferId] =
-            [[new BarterScheme { Count = Price, Template = Roubles }]];
-        therapist.Assort.LoyalLevelItems[OfferId] = 1;
-
-        logger.Info("SICC Meds added to Therapist");
-        return Task.CompletedTask;
+        assort.BarterScheme[OfferId] =
+            [[new BarterScheme { Count = price, Template = Roubles }]];
+        assort.LoyalLevelItems[OfferId] = 1;
+        return true;
     }
+
+    internal static bool HasBundle(string folder) =>
+        File.Exists(Path.Combine(folder, "bundles.json")) &&
+        new FileInfo(Path.Combine(folder, "bundles", Bundle)) is { Exists: true, Length: > 0 };
+
 
     // Secure containers list the SICC by ID, so the clone has to be added next to it
     private void AllowWhereverSiccIsAllowed()
@@ -146,9 +178,9 @@ public class MedicalSiccMod(
             {
                 foreach (var filter in grid.Properties?.Filters ?? [])
                 {
-                    if (filter.Filter?.Contains(SiccTpl) == true)
+                    if (filter.Filter?.Contains(SiccTpl) == true && !filter.Filter.Contains(NewItemId))
                         filter.Filter.Add(NewItemId);
-                    if (filter.ExcludedFilter?.Contains(SiccTpl) == true)
+                    if (filter.ExcludedFilter?.Contains(SiccTpl) == true && !filter.ExcludedFilter.Contains(NewItemId))
                         filter.ExcludedFilter.Add(NewItemId);
                 }
             }
