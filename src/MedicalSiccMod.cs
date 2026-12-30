@@ -32,6 +32,7 @@ public class MedicalSiccMod(
     CustomItemService customItemService,
     TradersTable tradersTable,
     TemplateTable templateTable,
+    ModHelper modHelper,
     ISptLogger<MedicalSiccMod> logger) : IOnLoad
 {
     // Settings
