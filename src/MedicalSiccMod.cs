@@ -16,10 +16,10 @@ public record ModMetadata : IModMetadata
 {
     public string ModGuid { get; init; } = "com.staid.medicalsicc";
     public string Name { get; init; } = "SICC Meds";
-    public string Author { get; init; } = "YourName";
+    public string Author { get; init; } = "Staid999";
     public List<string>? Contributors { get; init; }
-    public SemanticVersioning.Version Version { get; init; } = new("1.0.1");
-    public Range SptVersion { get; init; } = new("~5.0.1");
+    public SemanticVersioning.Version Version { get; init; } = new("1.0.2");
+    public Range SptVersion { get; init; } = new("~5.0.0");
     public List<string>? Incompatibilities { get; init; }
     public Dictionary<string, Range>? ModDependencies { get; init; }
     public string? Url { get; init; }
