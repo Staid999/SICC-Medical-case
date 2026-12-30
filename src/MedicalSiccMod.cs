@@ -35,10 +35,8 @@ public class MedicalSiccMod(
     ModHelper modHelper,
     ISptLogger<MedicalSiccMod> logger) : IOnLoad
 {
-    // Settings
-    private const int Price = 500000;
-    private const int Width = 5;   // inside grid
-    private const int Height = 5;
+    // Asset bundle location
+    private const string Bundle = "sicc_medical/item_container_sicc_medical.bundle";
 
     // Fixed IDs: do not change once you own the case, or your profile will break
     private const string NewItemId = "6a2f1c0e9b7d4e3a8c5f0001";
@@ -48,11 +46,8 @@ public class MedicalSiccMod(
     private const string SiccTpl = "5d235bb686f77443f4331278";
     private const string SimpleContainerParent = "5795f317245977243854e041";
     private const string ContainerHandbookParent = "5b5f6fa186f77409407a7eb7";
-    private const string MedsCategory = "543be5664bdd2dd4348b4569";
-    private const string MedkitCategory = "5448f39d4bdc2d0a728b4568";
-    private const string DrugsCategory = "5448f3a14bdc2d27728b4569";
-    private const string StimulatorCategory = "5448f3a64bdc2d60728b456a";
-    private const string MedicalCategory = "5448f3ac4bdc2dce718b4569";
+    // Meds includes medkits, drugs, stimulants and medical items. Supplies are a separate barter category.
+    private const string MedsCategory = "543be5664bdc2dd4348b4569";
     private const string MedicalSuppliesCategory = "57864c8c245977548867e7f1";
     private const string Therapist = "54cb57776803fa99248b456e";
     private const string Roubles = "5449016a4bdc2d6f028b456f";
