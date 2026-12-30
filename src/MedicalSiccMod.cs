@@ -178,9 +178,9 @@ public class MedicalSiccMod(
             {
                 foreach (var filter in grid.Properties?.Filters ?? [])
                 {
-                    if (filter.Filter?.Contains(SiccTpl) == true)
+                    if (filter.Filter?.Contains(SiccTpl) == true && !filter.Filter.Contains(NewItemId))
                         filter.Filter.Add(NewItemId);
-                    if (filter.ExcludedFilter?.Contains(SiccTpl) == true)
+                    if (filter.ExcludedFilter?.Contains(SiccTpl) == true && !filter.ExcludedFilter.Contains(NewItemId))
                         filter.ExcludedFilter.Add(NewItemId);
                 }
             }
