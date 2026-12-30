@@ -61,12 +61,12 @@ public class MedicalSiccMod(
             NewItemName = "sicc_meds",
             ParentId = SimpleContainerParent,
             HandbookParentId = ContainerHandbookParent,
-            HandbookPriceRoubles = Price,
-            FleaPriceRoubles = Price,
+            HandbookPriceRoubles = settings.Price,
+            FleaPriceRoubles = settings.Price,
             OverrideProperties = new TemplateItemProperties
             {
                 BackgroundColor = "red",
-                Prefab = new Prefab { Path = "sicc_medical/item_container_sicc_medical.bundle", Rcid = "" },
+                Prefab = prefab,
                 CanSellOnRagfair = true,
                 CanRequireOnRagfair = true,
                 Grids =
@@ -78,14 +78,13 @@ public class MedicalSiccMod(
                         Parent = NewItemId,
                         Properties = new GridProperties
                         {
-                            CellsH = Width,
-                            CellsV = Height,
+                            CellsH = settings.Width,
+                            CellsV = settings.Height,
                             Filters =
                             [
                                 new GridFilter
                                 {
-                                    Filter = [MedsCategory, MedkitCategory, DrugsCategory, StimulatorCategory,
-                                        MedicalCategory, MedicalSuppliesCategory],
+                                    Filter = [MedsCategory, MedicalSuppliesCategory],
                                     ExcludedFilter = []
                                 }
                             ]
