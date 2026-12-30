@@ -129,16 +129,28 @@ public class MedicalSiccMod(
             return Task.CompletedTask;
         }
 
+        logger.Info($"SICC Meds: registered {NewItemId}, {settings.Width}x{settings.Height}, {settings.Price} RUB.");
         AllowWhereverSiccIsAllowed();
 
-        var therapist = tradersTable.GetValueOrDefault(Therapist);
-        if (therapist is null)
-        {
-            logger.Error("SICC Meds: Therapist not found");
+       var assort = tradersTable.GetValueOrDefault(Therapist)?.Assort;
+        if (assort is null)
+            logger.Error("SICC Meds: Therapist assortment unavailable. Case registered without a trader offer.");
+        else if (!TryAddOffer(assort, settings.Price))
+            logger.Error($"SICC Meds: Therapist offer ID {OfferId} already in use. Existing offer preserved.");
+        else
+            logger.Info("SICC Meds added to Therapist");
+
             return Task.CompletedTask;
         }
 
-        therapist.Assort.Items.Add(new Item
+    
+    internal static bool TryAddOffer(TraderAssort assort, int price)
+    {
+        if (assort.Items.Any(item => item.Id == OfferId) || assort.BarterScheme.ContainsKey(OfferId)
+            || assort.LoyalLevelItems.ContainsKey(OfferId))
+            return false;
+
+        assort.Items.Add(new Item
         {
             Id = OfferId,
             Template = NewItemId,
@@ -146,12 +158,10 @@ public class MedicalSiccMod(
             SlotId = "hideout",
             Upd = new Upd { UnlimitedCount = true, StackObjectsCount = 999999 }
         });
-        therapist.Assort.BarterScheme[OfferId] =
-            [[new BarterScheme { Count = Price, Template = Roubles }]];
-        therapist.Assort.LoyalLevelItems[OfferId] = 1;
-
-        logger.Info("SICC Meds added to Therapist");
-        return Task.CompletedTask;
+        assort.BarterScheme[OfferId] =
+            [[new BarterScheme { Count = price, Template = Roubles }]];
+        assort.LoyalLevelItems[OfferId] = 1;
+        return true;
     }
 
     internal static bool HasBundle(string folder) =>
